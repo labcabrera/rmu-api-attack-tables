@@ -1,10 +1,12 @@
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import request from 'supertest';
+import { buildOpenApiDocument } from '../../src/bootstrap/openapi.js';
 import { AUDIENCE, ISSUER } from './support/jwks.js';
 import { type E2eApp, startApp, USERS } from './support/app.js';
 
 // What every endpoint shares: health, authentication against the local JWKS, the OpenAPI document and the HTTP
 // headers. The tables are in tables.e2e-spec.ts; the request limit and CORS origins in http.e2e-spec.ts.
+type Operation = { operationId?: string; tags?: string[]; summary?: string; description?: string; security?: unknown };
+
 describe('AppModule (e2e)', () => {
   let e2e: E2eApp;
 
@@ -51,15 +53,33 @@ describe('AppModule (e2e)', () => {
     await request(e2e.server).get(path).expect(401);
   });
 
-  it('every OpenAPI operation has a unique operationId', () => {
-    const document = SwaggerModule.createDocument(e2e.app, new DocumentBuilder().build());
-    const ids = Object.values(document.paths).flatMap(methods =>
-      Object.values(methods as Record<string, { operationId?: string }>)
-        .map(operation => operation?.operationId)
-        .filter((id): id is string => typeof id === 'string'),
+  it('documents every operation with a unique operationId, one declared tag, a description and security', () => {
+    const document = buildOpenApiDocument(e2e.app, { uri: 'http://localhost/sso', realm: 'rmu' });
+    const tags = (document.tags ?? []).map(tag => tag.name);
+    const operations = Object.values(document.paths).flatMap(methods =>
+      Object.values(methods as Record<string, Operation>).filter(operation => typeof operation === 'object' && 'responses' in operation),
     );
-    expect(ids.length).toBeGreaterThanOrEqual(13);
+    const ids = operations.map(operation => operation.operationId);
+    expect(ids).toHaveLength(15);
+    expect(ids.every(id => typeof id === 'string' && /^[a-z][a-zA-Z0-9]*$/.test(id))).toBe(true);
     expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([]);
+    for (const operation of operations) {
+      expect(operation.tags).toHaveLength(1);
+      expect(tags).toContain(operation.tags?.[0]);
+      expect(operation.summary).toBeTruthy();
+      expect(operation.description).toBeTruthy();
+      expect(operation.security).toEqual([{ oauth2: [], 'access-token': [] }]);
+    }
+  });
+
+  // Operational endpoints for the platform: they are served, and left out of the contract.
+  it('leaves the health check and the info endpoint out of the contract', () => {
+    const document = buildOpenApiDocument(e2e.app, { uri: 'http://localhost/sso', realm: 'rmu' });
+    expect(document.openapi).toBe('3.1.0');
+    expect(document.info.contact).toEqual({ name: expect.any(String) as string, url: expect.any(String) as string });
+    expect(document.paths['/v1/health']).toBeUndefined();
+    expect(document.paths['/v1/info']).toBeUndefined();
+    expect(Object.keys(document.paths).every(path => path.startsWith('/v1/'))).toBe(true);
   });
 
   it('answers with the helmet security headers and no CORS headers', async () => {

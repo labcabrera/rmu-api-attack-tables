@@ -30,16 +30,26 @@ describe('HTTP hardening (e2e)', () => {
     expect(api.headers['content-security-policy']).toBeDefined();
   });
 
-  it('documents every operation as authenticated but the public health check, with the types of the tables', async () => {
+  it('serves the contract: every operation authenticated, the health check left out, and the types of the tables', async () => {
     const spec = await request(e2e.server).get('/api-spec').expect(200);
     const body = spec.body as {
-      paths: Record<string, Record<string, { security?: unknown[] }>>;
-      components: { schemas: Record<string, { properties: Record<string, { type?: string; nullable?: boolean }> }> };
+      openapi: string;
+      paths: Record<string, Record<string, { security?: unknown[]; parameters?: { name: string; schema: Record<string, unknown> }[] }>>;
+      components: { schemas: Record<string, { description?: string; properties: Record<string, Record<string, unknown>> }> };
     };
-    expect(body.paths['/v1/health'].get.security).toBeUndefined();
+    expect(body.openapi).toBe('3.1.0');
+    expect(body.paths['/v1/health']).toBeUndefined();
     expect(body.paths['/v1/critical-tables/{type}'].get.security).toEqual([{ oauth2: [], 'access-token': [] }]);
-    expect(body.components.schemas.AttackLookupDto.properties.criticalType).toMatchObject({ type: 'string', nullable: true });
-    expect(body.components.schemas.CriticalEntryDto.properties.location).toMatchObject({ type: 'string', nullable: true });
+    expect(body.components.schemas.AttackLookupDto.properties.criticalType).toMatchObject({ type: ['string', 'null'] });
+    expect(body.components.schemas.CriticalEntryDto.properties.location).toMatchObject({ type: ['string', 'null'] });
+    // The severities are a map by letter, and the examples of a parameter go in its schema.
+    expect(body.components.schemas.CriticalTableDto.properties.severities).toMatchObject({
+      type: 'object',
+      additionalProperties: { type: 'array', items: { $ref: '#/components/schemas/CriticalEntryDto' } },
+    });
+    const tableId = body.paths['/v1/attack-tables/{tableId}'].get.parameters?.find(parameter => parameter.name === 'tableId');
+    expect(tableId?.schema).toMatchObject({ type: 'string', examples: ['broadsword'] });
+    expect(Object.values(body.components.schemas).every(schema => !!schema.description)).toBe(true);
   });
 
   it('never limits the health check', async () => {
