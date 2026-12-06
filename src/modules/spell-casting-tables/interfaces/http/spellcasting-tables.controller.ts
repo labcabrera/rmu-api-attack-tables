@@ -5,6 +5,7 @@ import { JwtAuthGuard } from '../../../shared/infrastructure/security/jwt-auth.g
 import { ApiErrors } from '../../../shared/interfaces/http/api-errors.decorator.js';
 import { GetSpellcastingModifiersQuery } from '../../application/cqrs/queries/get-spellcasting-modifiers.query.js';
 import type { SpellcastingModifiers } from '../../domain/entities/spell-casting-tables.js';
+import { SpellcastingModifiersDto } from './dto/spell-casting-tables.dto.js';
 
 @UseGuards(JwtAuthGuard)
 @Controller('v1/spellcasting-tables')
@@ -16,10 +17,11 @@ export class SpellcastingTablesController {
   @ApiOperation({
     operationId: 'getSpellcastingModifiers',
     summary: 'Get the spell casting modifiers',
-    description: 'Spell Law table 4-2, whole, as rmu-api-tactical reads it.',
+    description:
+      'Returns the whole table of modifiers of the spell casting roll. It answers 404 when the tables folder of the service has no such table.',
   })
-  @ApiOkResponse({ schema: { type: 'object', additionalProperties: true }, description: 'Success' })
-  @ApiErrors({ 404: 'The table is not in the data folder' })
+  @ApiOkResponse({ type: SpellcastingModifiersDto, description: 'The modifiers of the spell casting roll' })
+  @ApiErrors({ 404: 'The service has no spell casting modifiers table' })
   getModifiers(): Promise<SpellcastingModifiers> {
     return this.queryBus.execute<GetSpellcastingModifiersQuery, SpellcastingModifiers>(new GetSpellcastingModifiersQuery());
   }
