@@ -26,6 +26,7 @@ The service reads no secret: it has no database, gets no token of its own and on
 | --- | --- | --- | --- | --- | --- |
 | `PORT` | HTTP port. | Integer | No | `3005` | No |
 | `LOG_LEVEL` | Lowest log level written: `error`, `warn`, `info`, `debug` or `verbose`. | String | No | `info` | No |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | Base address of the OpenTelemetry collector. Empty turns telemetry off. The other `OTEL_*` variables are in [Observability](observability.md#telemetry). | URI | No | - | No |
 | `RMU_ATTACK_TABLES_DIR` | Folder with the tables. Empty: only the tables bundled in the image. A relative path is resolved from the working directory. | Path | No | empty | No |
 | `RMU_IAM_URI` | Address of Keycloak as the browser sees it. It only builds the OAuth URLs of the Swagger UI. | URI | No | `http://localhost/sso` | No |
 | `RMU_IAM_REALM` | Keycloak realm of those OAuth URLs. | String | No | `rmu` | No |
