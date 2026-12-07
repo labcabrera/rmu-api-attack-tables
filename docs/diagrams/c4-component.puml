@@ -1,0 +1,31 @@
+@startuml c4-component
+!include <C4/C4_Component>
+
+title rmu-api-attack-tables - Components
+
+System_Ext(frontends, "RMU Engine frontends", "Shell and micro frontends.")
+System_Ext(tactical_api, "rmu-api-tactical", "Combats of RMU Engine.")
+System_Ext(keycloak, "Keycloak", "Identity provider of the rmu realm.")
+System_Ext(files, "Tables folder", "Table files bundled in the image or mounted from a folder.")
+
+System_Boundary(tables, "rmu-api-attack-tables") {
+  Component(rest_api, "REST controllers", "NestJS", "Expose the operations of the OpenAPI contract and read their parameters.")
+  Component(security, "Authentication", "Passport JWT", "Validates access tokens and gives the groups of the caller.")
+  Component(handlers, "Query handlers", "NestJS CQRS", "Run the use cases of each module and check Core Law access to whole tables.")
+  Component(domain, "Domain model", "TypeScript", "The tables and their lookups by roll.")
+  Component(repositories, "File repositories", "TypeScript", "Read the tables of one kind.")
+  Component(table_paths, "TablePaths", "Node.js fs", "Finds each table file, parses it once and keeps it in memory.")
+}
+
+Rel(frontends, rest_api, "List the tables, read whole tables and look up rolls", "REST/HTTPS")
+Rel(tactical_api, rest_api, "Looks up the rolls of a combat and the spell casting tables", "REST/HTTP")
+Rel(rest_api, security, "Authenticates through")
+Rel(security, keycloak, "Reads the signing keys", "HTTP")
+Rel(rest_api, handlers, "Dispatches queries to")
+Rel(handlers, domain, "Looks up rolls with")
+Rel(handlers, repositories, "Loads tables through")
+Rel(repositories, table_paths, "Read files through")
+Rel(table_paths, files, "Reads the tables", "File system")
+
+SHOW_LEGEND()
+@enduml

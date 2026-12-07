@@ -1,0 +1,1262 @@
+openapi: 3.1.0
+paths:
+  /v1/attack-tables:
+    get:
+      description: Returns the identifiers of the attack tables the API serves, sorted. Every table is the one of Medium attacks.
+      operationId: listAttackTables
+      parameters: []
+      responses:
+        "200":
+          description: The identifiers of the attack tables
+          content:
+            application/json:
+              schema:
+                type: array
+                description: Identifiers of the attack tables, sorted.
+                items:
+                  type: string
+                  examples:
+                    - broadsword
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: List the attack tables
+      tags:
+        - Attack tables
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/attack-tables/{tableId}:
+    get:
+      description: "Returns every row of the table, from the highest band of rolls down, with its result against each of the ten armor types. It needs Core Law access: the `rmu-core-law` group, or `rmu-admin`."
+      operationId: getAttackTable
+      parameters:
+        - name: tableId
+          required: true
+          in: path
+          description: "Identifier of the attack table, one of those the list returns: lowercase letters, digits and `-`"
+          schema:
+            type: string
+            examples:
+              - broadsword
+      responses:
+        "200":
+          description: The attack table with all its rows
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttackTableDto"
+        "400":
+          description: Invalid table identifier
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
+          description: The user has no Core Law access
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: Attack table not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Get a whole attack table
+      tags:
+        - Attack tables
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/attack-tables/{tableId}/modifiers:
+    get:
+      description: Returns the modifiers to the attack roll when the weapon of the table is used to disarm or to subdue. A maneuver that does not apply to the table is null.
+      operationId: getAttackTableModifiers
+      parameters:
+        - name: tableId
+          required: true
+          in: path
+          description: "Identifier of the attack table, one of those the list returns: lowercase letters, digits and `-`"
+          schema:
+            type: string
+            examples:
+              - broadsword
+      responses:
+        "200":
+          description: The disarm and subdual modifiers of the attack table
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttackTableModifiersDto"
+        "400":
+          description: Invalid table identifier
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: Attack table not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Get the disarm and subdual modifiers of an attack table
+      tags:
+        - Attack tables
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/attack-tables/{tableId}/{armorType}/{roll}:
+    get:
+      description: "Returns the hits and the critical of a roll against an armor type, for a Medium attack: the caller applies the size of the attack. A roll above the highest band of the table reads its top row."
+      operationId: lookupAttackTable
+      parameters:
+        - name: tableId
+          required: true
+          in: path
+          description: "Identifier of the attack table, one of those the list returns: lowercase letters, digits and `-`"
+          schema:
+            type: string
+            examples:
+              - broadsword
+        - name: armorType
+          required: true
+          in: path
+          description: Armor type of the target, from 1 to 10
+          schema:
+            type: string
+            examples:
+              - "5"
+        - name: roll
+          required: true
+          in: path
+          description: Attack roll with its modifiers, an integer from 1 to 175
+          schema:
+            type: string
+            examples:
+              - "100"
+      responses:
+        "200":
+          description: The result of the roll against the armor type
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttackLookupDto"
+        "400":
+          description: Invalid table identifier, armor type or roll
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: Attack table not found, or the roll is below the lowest band of the table
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Get the result of an attack roll
+      tags:
+        - Attack tables
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/critical-tables:
+    get:
+      description: Returns the critical types the API has a table for, sorted.
+      operationId: listCriticalTypes
+      parameters: []
+      responses:
+        "200":
+          description: The critical types
+          content:
+            application/json:
+              schema:
+                type: array
+                description: Critical types, sorted.
+                items:
+                  type: string
+                  examples:
+                    - P
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: List the critical types
+      tags:
+        - Critical tables
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/critical-tables/locations:
+    get:
+      description: Returns the bands of rolls of the critical tables with the body location each one hits. Every critical table shares them, so the location of a roll is known before its critical type.
+      operationId: getCriticalLocations
+      parameters: []
+      responses:
+        "200":
+          description: The bands of rolls with their body location
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CriticalLocationRangeDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: The API has no critical table
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Get the body location of each critical roll
+      tags:
+        - Critical tables
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/critical-tables/{type}:
+    get:
+      description: "Returns the rows of the severities A to E of the type. It needs Core Law access: the `rmu-core-law` group, or `rmu-admin`."
+      operationId: getCriticalTable
+      parameters:
+        - name: type
+          required: true
+          in: path
+          description: "Critical type, one of those the list returns: the letter the attack tables name it by, or a name"
+          schema:
+            type: string
+            examples:
+              - P
+      responses:
+        "200":
+          description: The rows of every severity of the critical type
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CriticalTableDto"
+        "400":
+          description: Invalid critical type
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
+          description: The user has no Core Law access
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: Critical type not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Get every severity of a critical type
+      tags:
+        - Critical tables
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/critical-tables/{type}/{severity}/{roll}:
+    get:
+      description: "Returns the row of the roll in the table of the type and severity. With a location, it is the first row of that location at or below the roll, and a row with `rollMin` 0 and no effects when there is none. Severity Z, one step below A, is read from the A table: the row below the one the roll falls in."
+      operationId: lookupCriticalTable
+      parameters:
+        - name: type
+          required: true
+          in: path
+          description: "Critical type, one of those the list returns: the letter the attack tables name it by, or a name"
+          schema:
+            type: string
+            examples:
+              - P
+        - name: severity
+          required: true
+          in: path
+          description: "Severity of the critical: a letter from A to E, or Z"
+          schema:
+            type: string
+            examples:
+              - C
+        - name: roll
+          required: true
+          in: path
+          description: Critical roll, an integer from 1 to 100
+          schema:
+            type: string
+            examples:
+              - "70"
+        - name: location
+          required: false
+          in: query
+          description: "Body location to read the result for: head, chest, abdomen, arm or leg"
+          schema:
+            type: string
+            examples:
+              - leg
+        - name: natural
+          required: false
+          in: query
+          description: Whether the roll is the unmodified one, in which case a 66 keeps the row of 66 even with a location. False when missing
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: The row of the critical table for the roll
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CriticalEntryDto"
+        "400":
+          description: Invalid critical type, severity, roll or natural
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: Critical table not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Get the result of a critical roll
+      tags:
+        - Critical tables
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/fumble-tables:
+    get:
+      description: Returns the identifiers of the fumble tables the API serves, sorted. There is one per kind of attack.
+      operationId: listFumbleTables
+      parameters: []
+      responses:
+        "200":
+          description: The identifiers of the fumble tables
+          content:
+            application/json:
+              schema:
+                type: array
+                description: Identifiers of the fumble tables, sorted.
+                items:
+                  type: string
+                  examples:
+                    - melee-one-hand
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: List the fumble tables
+      tags:
+        - Fumble tables
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/fumble-tables/{tableId}:
+    get:
+      description: "Returns every row of the table. It needs Core Law access: the `rmu-core-law` group, or `rmu-admin`."
+      operationId: getFumbleTable
+      parameters:
+        - name: tableId
+          required: true
+          in: path
+          description: "Identifier of the fumble table, one of those the list returns: lowercase letters, digits and `-`"
+          schema:
+            type: string
+            examples:
+              - melee-one-hand
+      responses:
+        "200":
+          description: The fumble table with all its rows
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FumbleTableDto"
+        "400":
+          description: Invalid table identifier
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
+          description: The user has no Core Law access
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: Fumble table not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Get a whole fumble table
+      tags:
+        - Fumble tables
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/fumble-tables/{tableId}/{roll}:
+    get:
+      description: Returns the row of the table the roll falls in, with its text and its effects.
+      operationId: lookupFumbleTable
+      parameters:
+        - name: tableId
+          required: true
+          in: path
+          description: "Identifier of the fumble table, one of those the list returns: lowercase letters, digits and `-`"
+          schema:
+            type: string
+            examples:
+              - melee-one-hand
+        - name: roll
+          required: true
+          in: path
+          description: Fumble roll, an integer from 1 to 100
+          schema:
+            type: string
+            examples:
+              - "45"
+      responses:
+        "200":
+          description: The row of the fumble table for the roll
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FumbleEntryDto"
+        "400":
+          description: Invalid table identifier or roll
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: Fumble table not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Get the result of a fumble roll
+      tags:
+        - Fumble tables
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/spellcasting-tables/modifiers:
+    get:
+      description: Returns the whole table of modifiers of the spell casting roll. It answers 404 when the tables folder of the service has no such table.
+      operationId: getSpellcastingModifiers
+      parameters: []
+      responses:
+        "200":
+          description: The modifiers of the spell casting roll
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpellcastingModifiersDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: The service has no spell casting modifiers table
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Get the spell casting modifiers
+      tags:
+        - Spell casting tables
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/spell-failure-tables:
+    get:
+      description: Returns the realms of magic a spell failure table can be asked for.
+      operationId: listSpellFailureRealms
+      parameters: []
+      responses:
+        "200":
+          description: The realms of magic
+          content:
+            application/json:
+              schema:
+                type: array
+                description: Realms of magic.
+                items:
+                  type: string
+                  enum:
+                    - channeling
+                    - essence
+                    - mentalism
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: List the realms with a spell failure table
+      tags:
+        - Spell casting tables
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/spell-failure-tables/{realm}:
+    get:
+      description: "Returns every row of the table. It needs Core Law access: the `rmu-core-law` group, or `rmu-admin`. It answers 404 when the tables folder of the service has no table for the realm."
+      operationId: getSpellFailureTable
+      parameters:
+        - name: realm
+          required: true
+          in: path
+          description: Realm of magic of the table
+          schema:
+            enum:
+              - channeling
+              - essence
+              - mentalism
+            type: string
+            examples:
+              - essence
+      responses:
+        "200":
+          description: The spell failure table of the realm with all its rows
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpellFailureTableDto"
+        "400":
+          description: Invalid realm
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
+          description: The user has no Core Law access
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: The service has no spell failure table for the realm
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Get the whole spell failure table of a realm
+      tags:
+        - Spell casting tables
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/spell-failure-tables/{realm}/{type}/{roll}:
+    get:
+      description: "Returns what a failed casting does for a spell type, and the power points it suggests taking. The roll is the open-ended roll with its modifiers: one below 1 reads the first row."
+      operationId: lookupSpellFailure
+      parameters:
+        - name: realm
+          required: true
+          in: path
+          description: Realm of magic of the table
+          schema:
+            enum:
+              - channeling
+              - essence
+              - mentalism
+            type: string
+            examples:
+              - essence
+        - name: type
+          required: true
+          in: path
+          description: Type of the spell that failed
+          schema:
+            enum:
+              - elemental
+              - force
+              - informational
+              - utility
+            type: string
+            examples:
+              - force
+        - name: roll
+          required: true
+          in: path
+          description: "Spell failure roll with its modifiers: any integer, negative ones included"
+          schema:
+            type: string
+            examples:
+              - "42"
+      responses:
+        "200":
+          description: The result of the roll for the spell type, with the band it fell in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpellFailureLookupDto"
+        "400":
+          description: Invalid realm, spell type or roll
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: The service has no spell failure table for the realm
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Get the result of a spell failure roll
+      tags:
+        - Spell casting tables
+      security:
+        - oauth2: []
+          access-token: []
+info:
+  title: RMU Attack Tables API
+  description: |-
+    The Attack Tables API serves the tables combat and spell casting are resolved with in RMU Engine: attack, critical,
+    fumble and spell casting tables, read by roll or whole. RMU Engine is an online assistant for the Rolemaster Unified
+    role-playing game: a fan project, not affiliated with Iron Crown Enterprises.
+
+    ## What it offers
+
+    - **Attack tables**: the result of an attack roll against an armor type (hits and, when there is one, the critical),
+      the whole table, and its modifiers for the disarm and subdual maneuvers. Only the tables of Medium attacks are
+      served: the caller applies the size of the attack.
+    - **Critical tables**: the result of a critical roll of a type and severity, optionally on a body location, every
+      severity of a type, and the body location each roll hits.
+    - **Fumble tables**: the result of a fumble roll, and the whole table.
+    - **Spell casting tables**: the modifiers of a spell casting roll, and the spell failure tables of each realm, by roll
+      or whole.
+
+    The API is read-only. The tables are files it reads, with no database behind it.
+
+    ## Access
+
+    Every operation needs an access token of the RMU realm of Keycloak. Lists, lookups by roll and modifiers are open to
+    any signed-in user. A whole table is rulebook content: it needs the `rmu-core-law` group, or `rmu-admin`, and answers
+    403 otherwise.
+
+    ## Conventions
+
+    - **Identifiers**: a table id is its name in lowercase letters, digits and `-` (`broadsword`). The lists give the
+      ids the API serves.
+    - **Rolls**: a roll is an integer in the path. Each operation says the range it accepts and what it does beyond the
+      bands of the table.
+    - **Errors**: `{ statusCode, error, code, message, timestamp, path }`. `code` is stable and meant for clients:
+      `invalid-table-id`, `invalid-armor-type`, `invalid-roll`, `invalid-severity`, `invalid-natural`,
+      `invalid-realm`, `invalid-spell-type`, `unauthorized`, `forbidden`, `not-found`, `too-many-requests`.
+    - **Request limit**: requests are limited per client address, and answer 429 with `Retry-After` beyond the limit.
+  version: 1.0.0
+  contact:
+    name: RMU Engine (Luis Cabrera)
+    url: https://github.com/labcabrera/rmu-api-attack-tables/issues
+  license:
+    name: GPL-3.0
+    url: https://www.gnu.org/licenses/gpl-3.0.html
+  x-api-id: rmu-api-attack-tables-v1
+  x-audience: internal
+  x-owner-team: rmu-engine
+  x-lifecycle: beta
+tags:
+  - name: Attack tables
+    description: "Attack tables of Medium attacks: results by roll and armor type, whole tables and maneuver modifiers."
+  - name: Critical tables
+    description: "Critical tables by type and severity: results by roll, whole tables and the location of each roll."
+  - name: Fumble tables
+    description: "Fumble tables: results by roll and whole tables."
+  - name: Spell casting tables
+    description: Modifiers of the spell casting roll, and spell failure tables by realm.
+servers:
+  - url: http://localhost/api/attack-tables
+    description: Local gateway of rmu-platform
+  - url: http://localhost:3005
+    description: Service started on the host
+components:
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: http://localhost/sso/realms/rmu/protocol/openid-connect/auth
+          tokenUrl: http://localhost/sso/realms/rmu/protocol/openid-connect/token
+          scopes:
+            read: Read
+            write: Write
+    access-token:
+      scheme: bearer
+      bearerFormat: JWT
+      type: http
+  schemas:
+    ErrorDto:
+      type: object
+      properties:
+        statusCode:
+          type: number
+          description: HTTP status code
+          example: 404
+        error:
+          type: string
+          description: Error class
+          example: NotFoundError
+        code:
+          type: string
+          description: "Stable error code for clients: not-found, forbidden, invalid-table-id, invalid-roll, bad-request..."
+          example: not-found
+        message:
+          description: Error message; a list of messages for request validation errors
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+          example: Attack table broadsword not found
+        timestamp:
+          type: string
+          description: Timestamp
+          example: 2023-01-01T00:00:00Z
+        path:
+          type: string
+          description: Request path, without the query string
+          example: /v1/attack-tables/broadsword
+      description: An error of the API.
+      required:
+        - statusCode
+        - error
+        - code
+        - message
+        - timestamp
+        - path
+    AttackResultDto:
+      type: object
+      properties:
+        text:
+          type: string
+          description: "Cell of the table as written: the hits, followed by the severity and the type of the critical when there is one"
+          example: 12AK
+        damage:
+          type: number
+          description: Hits the attack deals, for a Medium attack
+          example: 12
+        criticalType:
+          type:
+            - string
+            - "null"
+          description: Type of the critical, as the letter the critical tables are listed by; null when the result has no critical
+          example: K
+        criticalSeverity:
+          type:
+            - string
+            - "null"
+          description: Severity of the critical, a letter from A up; null when the result has no critical
+          example: A
+        armorType:
+          type: number
+          description: Armor type of the column, from 1 to 10
+          example: 5
+      description: "A cell of an attack table: the result of a roll band against one armor type."
+      required:
+        - text
+        - damage
+        - criticalType
+        - criticalSeverity
+        - armorType
+    AttackTableRowDto:
+      type: object
+      properties:
+        rollMin:
+          type: number
+          description: Lowest roll of the band, included
+          example: 100
+        rollMax:
+          type: number
+          description: Highest roll of the band, included
+          example: 102
+        results:
+          description: One result per armor type, from armor type 1 to 10
+          type: array
+          items:
+            $ref: "#/components/schemas/AttackResultDto"
+      description: "A row of an attack table: a band of rolls with its result against each armor type."
+      required:
+        - rollMin
+        - rollMax
+        - results
+    AttackTableDto:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Identifier of the table
+          example: broadsword
+        rows:
+          description: Rows of the table, from the highest band of rolls down
+          type: array
+          items:
+            $ref: "#/components/schemas/AttackTableRowDto"
+      description: A whole attack table, for Medium attacks.
+      required:
+        - id
+        - rows
+    SpecialManeuverModifierDto:
+      type: object
+      properties:
+        melee:
+          type: number
+          description: Modifier in melee, or of the only use of a weapon that is only ranged
+          example: -50
+        ranged:
+          type:
+            - number
+            - "null"
+          description: Modifier when the weapon is thrown; null when it has no second use
+          example: -100
+      description: Modifier to the attack roll of a special maneuver made with the weapon of an attack table.
+      required:
+        - melee
+        - ranged
+    AttackTableModifiersDto:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Identifier of the attack table
+          example: dagger
+        disarm:
+          description: Modifier of a disarm attempt; null when the maneuver does not apply to the table
+          anyOf:
+            - $ref: "#/components/schemas/SpecialManeuverModifierDto"
+            - type: "null"
+        subdual:
+          description: Modifier of an attack to subdue; null when the maneuver does not apply to the table
+          anyOf:
+            - $ref: "#/components/schemas/SpecialManeuverModifierDto"
+            - type: "null"
+      description: Modifiers of an attack table for the disarm and subdual maneuvers.
+      required:
+        - id
+        - disarm
+        - subdual
+    AttackLookupDto:
+      type: object
+      properties:
+        text:
+          type: string
+          description: "Cell of the table as written: the hits, followed by the severity and the type of the critical when there is one"
+          example: 12AK
+        damage:
+          type: number
+          description: Hits the attack deals, for a Medium attack
+          example: 12
+        criticalType:
+          type:
+            - string
+            - "null"
+          description: Type of the critical, as the letter the critical tables are listed by; null when the result has no critical
+          example: K
+        criticalSeverity:
+          type:
+            - string
+            - "null"
+          description: Severity of the critical, a letter from A up; null when the result has no critical
+          example: A
+      description: "The result of an attack roll against an armor type: the hits and, when there is one, the critical."
+      required:
+        - text
+        - damage
+        - criticalType
+        - criticalSeverity
+    CriticalLocationRangeDto:
+      type: object
+      properties:
+        from:
+          type: number
+          description: Lowest roll of the band, included
+          example: 81
+        to:
+          type: number
+          description: Highest roll of the band, included
+          example: 85
+        location:
+          type:
+            - string
+            - "null"
+          description: "Body location the band hits: head, chest, abdomen, arm or leg; null when it names none"
+          example: head
+      description: A band of critical rolls and the body location it hits.
+      required:
+        - from
+        - to
+        - location
+    CriticalTableDto:
+      type: object
+      properties:
+        type:
+          type: string
+          description: "Critical type: the letter the attack tables name it by, or a name"
+          example: P
+        severities:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              $ref: "#/components/schemas/CriticalEntryDto"
+          description: Rows of each severity, by its letter (A to E). A severity the type has no table for is left out
+      description: Every severity of a critical type.
+      required:
+        - type
+        - severities
+    CriticalEntryDto:
+      type: object
+      properties:
+        rollMin:
+          type: number
+          description: Lowest roll of the band, included; 0 in the answer of a lookup that matched no row
+          example: 67
+        rollMax:
+          type: number
+          description: Highest roll of the band, included
+          example: 75
+        dmg:
+          type: number
+          description: Hits the critical adds to those of the attack
+          example: 5
+        location:
+          type:
+            - string
+            - "null"
+          description: "Body location the row hits: head, chest, abdomen, arm or leg; null when it names none"
+          example: leg
+        message:
+          type: string
+          description: Text of the result
+          example: Text of the result, as the table has it.
+        effects:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+          description: Effects on the target. Each one names its `status` (such as stunned, bleeding or penalty) and carries the fields of that status, such as `value`, `rounds` or `delay`
+          example:
+            - status: bleeding
+              value: 2
+        injury:
+          type:
+            - object
+            - "null"
+          additionalProperties: true
+          description: "Kind of injury the wound leaves, when the row classifies it: `type`, and optionally `secondary` (other kinds) and `flags` (lasting consequences)"
+          example:
+            type: bone
+            secondary:
+              - muscle-tendon
+            flags:
+              - permanent-risk
+      description: "A row of a critical table: a band of rolls with the wound it describes and its effects."
+      required:
+        - rollMin
+        - rollMax
+        - dmg
+        - location
+        - message
+    FumbleEntryDto:
+      type: object
+      properties:
+        rollMin:
+          type: number
+          description: Lowest roll of the band, included
+          example: 41
+        rollMax:
+          type: number
+          description: Highest roll of the band, included
+          example: 50
+        text:
+          type: string
+          description: Text of the result
+          example: Text of the result, as the table has it.
+        effects:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+          description: Effects on who fumbled. Each one names its `status` (such as stunned, prone or penalty) and carries the fields of that status, such as `value` or `rounds`
+          example:
+            - status: stunned
+              rounds: 1
+      description: "A row of a fumble table: a band of rolls with what happens and its effects."
+      required:
+        - rollMin
+        - rollMax
+        - text
+    FumbleTableDto:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Identifier of the table
+          example: melee-one-hand
+        entries:
+          description: Rows of the table, which cover the rolls from 1 to 100
+          type: array
+          items:
+            $ref: "#/components/schemas/FumbleEntryDto"
+      description: A whole fumble table.
+      required:
+        - id
+        - entries
+    SpellcastingModifiersDto:
+      type: object
+      properties:
+        columns:
+          description: "Columns of the table: the realms and the pairs of realms"
+          example:
+            - essence
+          type: array
+          items:
+            type: string
+        subtlety:
+          type: object
+          additionalProperties: true
+          description: "Modifiers for casting without being noticed, by spell type (elemental, force, informational, utility): the modifier of each column, or null where the table gives none"
+        hands:
+          type: object
+          additionalProperties: true
+          description: "Modifiers by the hands the caster has free (none, one, two): the modifier of each column, or null where the table gives none"
+        voice:
+          type: object
+          additionalProperties: true
+          description: "Modifiers by the voice the caster uses (none, whisper, normal, shout): the modifier of each column, or null where the table gives none"
+        helmet:
+          type: object
+          additionalProperties: true
+          description: "Modifiers by the helmet the caster wears (light, medium, heavy): the modifier of each column, or null where the table gives none"
+        armor:
+          type: object
+          additionalProperties: true
+          description: "Modifiers by the armor the caster wears (leather, metal): for each column a number, null, or `perEncumbrancePercent`, a modifier per point of encumbrance percentage of the armor"
+        fastCastingPerAp:
+          type: number
+          description: Modifier per action point saved by casting faster
+          example: 0
+        overcastingPerLevel:
+          type: number
+          description: Modifier per level of the spell above the level of the caster
+          example: 0
+        preparation:
+          type: object
+          additionalProperties: true
+          description: "Bonus for preparing the spell: `perRound`, for each round of preparation, up to `max`"
+      description: "Modifiers of the spell casting roll, by the circumstances of the casting. Most are read by column: the realm of the caster, or the pair of realms of a hybrid caster."
+      required:
+        - columns
+        - subtlety
+        - hands
+        - voice
+        - helmet
+        - armor
+        - fastCastingPerAp
+        - overcastingPerLevel
+        - preparation
+    SpellFailureResultDto:
+      type: object
+      properties:
+        text:
+          type: string
+          description: Text of the result
+          example: Text of the result, as the table has it.
+        pp:
+          type: string
+          description: "Power points the failed spell takes, as the table suggests: none, one, half-down, half-up, normal, double, triple or all"
+          example: normal
+      description: What a failed casting does, for one spell type.
+      required:
+        - text
+        - pp
+    SpellFailureResultsDto:
+      type: object
+      properties:
+        elemental:
+          description: Result for an elemental spell
+          allOf:
+            - $ref: "#/components/schemas/SpellFailureResultDto"
+        force:
+          description: Result for a force spell
+          allOf:
+            - $ref: "#/components/schemas/SpellFailureResultDto"
+        informational:
+          description: Result for an informational spell
+          allOf:
+            - $ref: "#/components/schemas/SpellFailureResultDto"
+        utility:
+          description: Result for a utility spell
+          allOf:
+            - $ref: "#/components/schemas/SpellFailureResultDto"
+      description: The results of a row of a spell failure table, by spell type.
+    SpellFailureRowDto:
+      type: object
+      properties:
+        rollMin:
+          type: number
+          description: Lowest roll of the band, included
+          example: 11
+        rollMax:
+          type:
+            - number
+            - "null"
+          description: Highest roll of the band, included; null when the band has no upper end
+          example: 30
+        results:
+          description: Result of the band for each spell type
+          allOf:
+            - $ref: "#/components/schemas/SpellFailureResultsDto"
+      description: "A row of a spell failure table: a band of rolls with its result for each spell type."
+      required:
+        - rollMin
+        - rollMax
+        - results
+    SpellFailureTableDto:
+      type: object
+      properties:
+        realm:
+          type: string
+          enum:
+            - channeling
+            - essence
+            - mentalism
+          description: Realm of magic of the table
+          example: essence
+        rows:
+          description: Rows of the table, as the table orders them
+          type: array
+          items:
+            $ref: "#/components/schemas/SpellFailureRowDto"
+      description: The whole spell failure table of a realm.
+      required:
+        - realm
+        - rows
+    SpellFailureLookupDto:
+      type: object
+      properties:
+        text:
+          type: string
+          description: Text of the result
+          example: Text of the result, as the table has it.
+        pp:
+          type: string
+          description: "Power points the failed spell takes, as the table suggests: none, one, half-down, half-up, normal, double, triple or all"
+          example: normal
+        realm:
+          type: string
+          enum:
+            - channeling
+            - essence
+            - mentalism
+          description: Realm of magic of the table read
+          example: essence
+        type:
+          type: string
+          enum:
+            - elemental
+            - force
+            - informational
+            - utility
+          description: Spell type the result is for
+          example: force
+        roll:
+          type: number
+          description: The roll, as it was sent
+          example: 42
+        rollMin:
+          type: number
+          description: Lowest roll of the band the roll fell in, included
+          example: 41
+        rollMax:
+          type:
+            - number
+            - "null"
+          description: Highest roll of that band, included; null when the band has no upper end
+          example: 60
+      description: The result of a spell failure roll for a spell type, with the band of rolls it fell in.
+      required:
+        - text
+        - pp
+        - realm
+        - type
+        - roll
+        - rollMin
+        - rollMax
+externalDocs:
+  description: Project documentation
+  url: https://github.com/labcabrera/rmu-api-attack-tables/tree/master/docs

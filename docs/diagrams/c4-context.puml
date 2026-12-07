@@ -1,0 +1,20 @@
+@startuml c4-context
+!include <C4/C4_Context>
+
+title rmu-api-attack-tables - System context
+
+Person(player, "Player or game master", "Uses the RMU Engine web application.")
+System(tables, "rmu-api-attack-tables", "Attack, critical, fumble and spell casting tables of RMU Engine, by roll or whole.")
+System_Ext(frontends, "RMU Engine frontends", "Shell and micro frontends.")
+System_Ext(tactical_api, "rmu-api-tactical", "Combats of RMU Engine.")
+System_Ext(keycloak, "Keycloak", "Identity provider of the rmu realm.")
+System_Ext(files, "Tables folder", "Table files bundled in the image or mounted from a folder.")
+
+Rel(player, frontends, "Plays with")
+Rel(frontends, tables, "List the tables, read whole tables and look up rolls", "REST/HTTPS")
+Rel(tactical_api, tables, "Looks up the rolls of a combat and the spell casting tables", "REST/HTTP")
+Rel(tables, keycloak, "Reads the signing keys", "HTTP")
+Rel(tables, files, "Reads the tables", "File system")
+
+SHOW_LEGEND()
+@enduml
