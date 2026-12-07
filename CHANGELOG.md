@@ -1,3 +1,11 @@
+# [0.6.0](https://github.com/labcabrera/rmu-api-attack-tables/compare/0.5.0...0.6.0) (2026-12-07)
+
+
+### Features
+
+* openapi 3.1 contract with descriptions and tags ([f12e5d5](https://github.com/labcabrera/rmu-api-attack-tables/commit/f12e5d5e5c48f6767a3a08a1327f0d57c7ac5996))
+* opentelemetry traces, metrics and logs pushed over otlp ([831fc20](https://github.com/labcabrera/rmu-api-attack-tables/commit/831fc207451c6aaf3a53f7d25eccc5a8adad06e2))
+
 # [0.5.0](https://github.com/labcabrera/rmu-api-attack-tables/compare/0.4.0...0.5.0) (2026-11-11)
 
 
